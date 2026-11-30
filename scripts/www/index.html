@@ -187,23 +187,17 @@
 
     <div class="hint">一次性备份或恢复全部映射表（K_26 / K_9 / K_DIY）。</div>
 
-    <button id="bkExport">📤 导出全部映射（自动）</button>
-    <button class="btn-mini btn-full" id="bkExportClip" style="margin-top:10px;">📋 仅用剪贴板导出（跳过对话框）</button>
-
-    <div class="hint" style="margin-top:18px;">— 以下为诊断测试项 —</div>
-    <button class="btn-mini btn-full" id="bkTestSync" style="margin-top:8px;">🧪 测试A：同步调用另存为</button>
-    <button class="btn-mini btn-full" id="bkTestOPFS" style="margin-top:8px;">🧪 测试B：写入 OPFS 私有存储</button>
-    <button class="btn-mini btn-full" id="bkReadOPFS" style="margin-top:8px;">📂 读取 OPFS 内容到文本框</button>
-    <button class="btn-mini btn-full" id="bkTestA" style="margin-top:8px;">🧪 测试C：a[download] 下载</button>
+    <button id="bkExport">📤 导出全部映射（下载到 Download）</button>
+    <button class="btn-mini btn-full" id="bkExportClip" style="margin-top:10px;">📋 仅用剪贴板导出（最稳）</button>
 
     <div class="hint" style="margin-top:18px;">— 导入 —</div>
-    <button class="btn-mini btn-full" id="bkImportFile" style="margin-top:8px;">📥 导入：选择文件</button>
     <button class="btn-mini btn-full" id="bkImportClip" style="margin-top:8px;">📋 导入：从剪贴板读取</button>
     <button class="btn-mini btn-full" id="bkImportText" style="margin-top:8px;">📝 导入：从下方文本框导入</button>
+    <button class="btn-mini btn-full" id="bkImportFile" style="margin-top:8px;">📥 导入：选择文件</button>
 
     <div style="margin-top:18px;">
-      <label>最近一次导出/导入的内容</label>
-      <textarea id="bkText" rows="6" placeholder="点上面的导出后，内容会显示在这里；也可把要导入的 JSON 粘贴进来"></textarea>
+      <label>当前内容（导出后显示 / 导入前可粘贴）</label>
+      <textarea id="bkText" rows="6" placeholder="点导出后，内容会显示在这里；也可把要导入的 JSON 粘贴进来"></textarea>
       <div class="toolbar">
         <button class="btn-mini" id="bkCopy">复制上面内容</button>
         <button class="btn-mini" id="bkPaste">从剪贴板粘贴到这里</button>
@@ -278,19 +272,10 @@ function getTauri() {
 (function recordEnv() {
   const T = getTauri();
   logLine("UA: " + navigator.userAgent);
+  logLine("location.protocol: " + location.protocol);
+  logLine("location.href: " + location.href.slice(0, 120));
   logLine("Tauri: " + (T ? "存在" : "不存在"));
-  logLine("share: " + (!!navigator.share) + " / canShare: " + (!!navigator.canShare));
   logLine("clipboard: " + (!!(navigator.clipboard && navigator.clipboard.writeText)));
-  logLine("showSaveFilePicker: " + (!!window.showSaveFilePicker));
-  logLine("OPFS: " + (!!(navigator.storage && navigator.storage.getDirectory)));
-  logLine("serviceWorker: " + (!!navigator.serviceWorker));
-  logLine("isSecureContext: " + window.isSecureContext);
-  if (T) {
-    logLine("Tauri.keys: " + Object.keys(T).join(","));
-    ["dialog","fs","plugin","core","path"].forEach(k => {
-      if (T[k]) logLine(k + ".keys: " + Object.keys(T[k]).join(","));
-    });
-  }
 })();
 
 /* ============================================================
@@ -305,20 +290,62 @@ function todayPwd() {
 }
 
 /* ============================================================
-   三、路由
+   三、路由 + 返回键分层（history 方案）
    ============================================================ */
 const PAGES = ["lockPage","menuPage","page-K_26","page-K_9",
                "page-K_HASH","page-K_DIY","page-MAP","page-BACKUP"];
 let mapReturnPage = "menuPage";
 let backupReturnPage = "menuPage";
 
-function show(pageId) {
+/* 当前页面 */
+let currentPage = "lockPage";
+/* 页面栈（用于返回键） */
+const pageStack = [];
+
+/* 切换页面（记录历史） */
+function gotoPage(pageId, fromPop) {
+  if (pageId === currentPage) return;
+
   PAGES.forEach(p => {
     const el = $("#" + p);
     if (el) el.classList.toggle("hidden", p !== pageId);
   });
   window.scrollTo(0, 0);
+
+  if (!fromPop) {
+    pageStack.push(currentPage);
+    try { history.pushState({ page: pageId }, ""); } catch (e) {}
+  }
+  currentPage = pageId;
 }
+
+/* 返回上一层 */
+function goBackPage() {
+  if (pageStack.length > 0) {
+    const prev = pageStack.pop();
+    PAGES.forEach(p => {
+      const el = $("#" + p);
+      if (el) el.classList.toggle("hidden", p !== prev);
+    });
+    window.scrollTo(0, 0);
+    currentPage = prev;
+  }
+}
+
+/* 拦截系统返回键 / 浏览器后退 */
+window.addEventListener("popstate", () => {
+  if (pageStack.length > 0) {
+    goBackPage();
+  } else {
+    // 已经在最上层（主菜单），再按就真的退出
+    // 这里选择"再入栈一次"，防止直接退出；若想退出请删掉下面这行
+    try { history.pushState({ page: currentPage }, ""); } catch (e) {}
+    toast("再按一次返回可退出");
+  }
+});
+
+/* 初始化：压入一条初始历史，保证第一次返回能被拦截 */
+try { history.pushState({ page: "lockPage" }, ""); } catch (e) {}
 
 /* ============================================================
    四、解锁
@@ -328,7 +355,7 @@ function doUnlock() {
     $("#lockErr").classList.add("hidden");
     $("#unlockPwd").value = "";
     logLine("解锁成功");
-    show("menuPage");
+    gotoPage("menuPage");
   } else {
     $("#lockErr").classList.remove("hidden");
   }
@@ -560,17 +587,56 @@ $$(".plain").forEach(inp => {
 });
 
 /* ============================================================
-   九、导航
+   九、导航（全部走 gotoPage，记录历史）
    ============================================================ */
-$$("[data-go]").forEach(b => b.onclick = () => show("page-" + b.dataset.go));
-$$("[data-back]").forEach(b => b.onclick = () => show("menuPage"));
+$$("[data-go]").forEach(b => b.onclick = () => gotoPage("page-" + b.dataset.go));
+$$("[data-back]").forEach(b => b.onclick = goBackPageFor("menuPage"));
 $$("[data-edit]").forEach(h => { h.onclick = () => openMapEditor(h.dataset.edit); });
+
+function goBackPageFor(target) {
+  return () => {
+    // 直接定位：把栈清到只剩起点，然后显示目标页
+    while (pageStack.length > 0) {
+      const prev = pageStack[pageStack.length - 1];
+      if (prev === target) break;
+      pageStack.pop();
+    }
+    if (pageStack.length > 0) {
+      pageStack.pop();
+      // 手动切换
+      PAGES.forEach(p => {
+        const el = $("#" + p);
+        if (el) el.classList.toggle("hidden", p !== target);
+      });
+      window.scrollTo(0, 0);
+      currentPage = target;
+    } else {
+      // 栈空了，直接切
+      PAGES.forEach(p => {
+        const el = $("#" + p);
+        if (el) el.classList.toggle("hidden", p !== target);
+      });
+      window.scrollTo(0, 0);
+      currentPage = target;
+    }
+  };
+}
 
 $("#openBackup").onclick = () => {
   backupReturnPage = "menuPage";
-  show("page-BACKUP");
+  gotoPage("page-BACKUP");
 };
-$("[data-back2]").onclick = () => show(backupReturnPage);
+$("[data-back2]").onclick = () => {
+  PAGES.forEach(p => {
+    const el = $("#" + p);
+    if (el) el.classList.toggle("hidden", p !== backupReturnPage);
+  });
+  window.scrollTo(0, 0);
+  currentPage = backupReturnPage;
+  // 清掉栈里对应的
+  const idx = pageStack.lastIndexOf(backupReturnPage);
+  if (idx >= 0) pageStack.length = idx;
+};
 
 /* ============================================================
    十、单表映射编辑
@@ -582,7 +648,7 @@ function openMapEditor(algo) {
   mapReturnPage = "page-" + algo;
   $("#mapTitle").textContent = algo + " 映射表";
   renderMapEditor();
-  show("page-MAP");
+  gotoPage("page-MAP");
 }
 
 function renderMapEditor() {
@@ -637,7 +703,7 @@ $("#mapSave").onclick = () => {
 };
 
 /* ============================================================
-   十一、全量备份数据打包 / 解析
+   十一、全量备份数据打包 / 解析（含兼容性放宽）
    ============================================================ */
 function buildBundle() {
   return {
@@ -658,303 +724,99 @@ function bundleToText() {
 
 function applyBundle(text) {
   let obj;
-  try { obj = JSON.parse(text); } catch (e) { toast("内容格式错误"); return false; }
+  try { obj = JSON.parse(text); }
+  catch (e) { toast("内容不是有效的 JSON"); return false; }
 
-  let maps = obj.maps;
-  if (!maps && (obj.a || obj.K_26)) maps = { K_26: obj };
-  if (!maps) { toast("未识别到映射数据"); return false; }
+  // 兼容多种结构
+  let maps = null;
+
+  if (obj && typeof obj === "object") {
+    if (obj.maps && typeof obj.maps === "object") {
+      maps = obj.maps;                       // 标准格式
+    } else if (obj.K_26 || obj.K_9 || obj.K_DIY) {
+      maps = obj;                            // 直接是算法集合
+    } else if (obj.a || obj.s-values) {
+      // 极老格式，忽略
+    }
+  }
+
+  if (!maps) {
+    toast("未识别到映射数据，请确认是本程序导出的文件");
+    return false;
+  }
 
   let count = 0;
   ALGOS.forEach(algo => {
     const src = maps[algo];
-    if (!src) return;
+    if (!src || typeof src !== "object") return;
     for (const k of LETTERS) if (k in src) runtimeMap[algo][k] = String(src[k]);
     "0123456789".split("").forEach(n => { if (n in src) runtimeMap[algo][n] = String(src[n]); });
     saveMap(algo);
     count++;
   });
 
-  if (count === 0) { toast("未识别到映射数据"); return false; }
+  if (count === 0) {
+    toast("未识别到映射数据，请确认是本程序导出的文件");
+    return false;
+  }
   return count;
 }
 
 /* ============================================================
-   十二、通用：另存为（用于主导出流程）
-   ============================================================ */
-async function saveViaFilePicker(text, filename) {
-  const opts = {
-    suggestedName: filename,
-    types: [{ description: "JSON", accept: { "application/json": [".json"] } }]
-  };
-  const handle = await window.showSaveFilePicker(opts);
-  const w = await handle.createWritable();
-  await w.write(text);
-  await w.close();
-  let verified = "未校验";
-  try {
-    const f = await handle.getFile();
-    const back = await f.text();
-    verified = (back === text)
-      ? "校验通过（" + back.length + " 字节）"
-      : "⚠️ 校验不一致！原 " + text.length + " / 回读 " + back.length;
-  } catch (e) {
-    verified = "回读失败（可能正常）";
-  }
-  return verified;
-}
-
-/* ============================================================
-   十三、主导出：另存为 → 下载 → 剪贴板
+   十二、主导出：剪贴板优先 → 下载 → 兜底
+   顺序关键：先复制剪贴板（趁用户手势还在）
    ============================================================ */
 async function doExport(forceClipboard) {
   const text = bundleToText();
   const filename = "pwdgen_all_maps.json";
   $("#bkText").value = text;
-  logLine("=== 全量导出开始（" + (forceClipboard ? "强制剪贴板" : "自动") + "） ===");
+  logLine("=== 导出开始（" + (forceClipboard ? "仅剪贴板" : "自动") + "），" + text.length + " 字符 ===");
+
+  saveAllMaps();
+
+  /* 第一步：立即复制到剪贴板（保证成功） */
+  const clipOk = await copyText(text);
+  logLine("剪贴板：" + (clipOk ? "成功" : "失败"));
 
   if (forceClipboard) {
-    const ok = await copyText(text);
-    saveAllMaps();
-    logLine("强制剪贴板：" + (ok ? "成功" : "失败"));
-    setStatus(ok ? "📋 已复制到剪贴板。请打开备忘录/文件App 粘贴保存。"
-                 : "❌ 复制失败，请手动复制下方文本框内容。", ok);
+    setStatus(clipOk
+      ? "📋 已复制到剪贴板（" + text.length + " 字符）。请粘贴到备忘录/文件保存。"
+      : "❌ 复制失败，请长按下方文本框手动复制。", clipOk);
     return;
   }
 
-  const T = getTauri();
-  if (T) {
-    const invoke = T.invoke || (T.core && T.core.invoke);
-    const dialog = T.dialog;
-    const fs = T.fs;
-
-    if (invoke) {
-      try {
-        logLine("M1a invoke dialog|save");
-        const path = await invoke("plugin:dialog|save", {
-          options: { defaultPath: filename, filters: [{ name: "JSON", extensions: ["json"] }] }
-        });
-        logLine("M1a path = " + path);
-        if (path) {
-          await invoke("plugin:fs|write_text_file", { path, contents: text });
-          saveAllMaps();
-          setStatus("✅ 已保存到：" + path);
-          toast("已导出"); return;
-        }
-      } catch (e) { logLine("M1a 失败：" + e); }
-    }
-
-    if (dialog && dialog.save) {
-      try {
-        logLine("M1b dialog.save");
-        const path = await dialog.save({
-          defaultPath: filename,
-          filters: [{ name: "JSON", extensions: ["json"] }]
-        });
-        logLine("M1b path = " + path);
-        if (path && fs && fs.writeTextFile) {
-          await fs.writeTextFile(path, text);
-          saveAllMaps();
-          setStatus("✅ 已保存到：" + path);
-          toast("已导出"); return;
-        }
-      } catch (e) { logLine("M1b 失败：" + e); }
-    }
-  } else { logLine("方法1 跳过：无 Tauri"); }
-
-  if (window.showSaveFilePicker) {
-    try {
-      logLine("M2 showSaveFilePicker 调用");
-      const verified = await saveViaFilePicker(text, filename);
-      saveAllMaps();
-      logLine("M2 保存成功，校验：" + verified);
-      setStatus("✅ 已保存并" + verified);
-      toast("已导出"); return;
-    } catch (e) {
-      if (e && e.name === "AbortError") {
-        logLine("M2 AbortError → 自动复制到剪贴板");
-        await copyText(text);
-        saveAllMaps();
-        setStatus("已取消保存，内容已复制到剪贴板备用。");
-        return;
-      }
-      logLine("M2 失败：" + e);
-    }
-  } else { logLine("方法2 跳过：无 showSaveFilePicker"); }
-
+  /* 第二步：触发下载（PakePlus 可用） */
   try {
-    logLine("M3 a.download");
+    logLine("触发 a[download]");
     const blob = new Blob([text], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url; a.download = filename;
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    saveAllMaps();
-    setStatus("⬇️ 已触发下载（若无文件请用剪贴板方式）");
-    toast("已触发下载"); return;
-  } catch (e) { logLine("M3 失败：" + e); }
-
-  const ok = await copyText(text);
-  logLine("M4 剪贴板：" + (ok ? "成功" : "失败"));
-  saveAllMaps();
-  setStatus(ok ? "📋 已复制到剪贴板。请打开备忘录/文件App 粘贴保存。"
-               : "❌ 导出失败，请手动复制下方文本框内容。", ok);
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    logLine("a[download] 已触发");
+    setStatus("⬇️ 已触发下载到 Download 目录；同时已复制到剪贴板（" + text.length + " 字符）作为备用。");
+  } catch (e) {
+    logLine("a[download] 失败：" + e);
+    setStatus(clipOk
+      ? "📋 下载失败，但已复制到剪贴板。请粘贴保存。"
+      : "❌ 导出失败，请长按下方文本框手动复制。", false);
+  }
 }
 
 $("#bkExport").onclick = () => doExport(false);
 $("#bkExportClip").onclick = () => doExport(true);
 
 /* ============================================================
-   十四、测试A：同步调用 showSaveFilePicker
-   关键：在 click 处理函数里"立即同步调用"，中间不能有 await
+   十三、导入
    ============================================================ */
-$("#bkTestSync").onclick = () => {
-  const text = JSON.stringify({ test: "sync", at: new Date().toLocaleString() }, null, 2);
-  logLine("=== 测试A：同步调用另存为 ===");
-
-  if (!window.showSaveFilePicker) {
-    logLine("测试A：函数不存在");
-    setStatus("❌ 环境没有 showSaveFilePicker", false);
-    return;
-  }
-
-  let p;
-  try {
-    // 关键：直接同步调用，不包在 async 函数里
-    p = window.showSaveFilePicker({
-      suggestedName: "pwdgen_sync_test.json",
-      types: [{ description: "JSON", accept: { "application/json": [".json"] } }]
-    });
-  } catch (e) {
-    logLine("测试A：同步抛错 " + e.name + " / " + e.message);
-    setStatus("❌ 同步调用就抛错：" + e.name, false);
-    return;
-  }
-
-  if (!p || typeof p.then !== "function") {
-    logLine("测试A：返回值不是 Promise");
-    setStatus("❌ 返回值异常", false);
-    return;
-  }
-
-  logLine("测试A：已同步调用，等待 Promise");
-  p.then(async (handle) => {
-    logLine("测试A：对话框返回，handle 存在");
-    try {
-      const w = await handle.createWritable();
-      await w.write(text);
-      await w.close();
-      logLine("测试A：写入完成");
-      setStatus("✅ 同步版成功！保存对话框可用");
-      try {
-        const f = await handle.getFile();
-        logLine("测试A：回读 " + (await f.text()).length + " 字节");
-      } catch (e) { logLine("测试A：回读失败（正常）" + e); }
-    } catch (e) {
-      logLine("测试A：写入失败 " + e);
-      setStatus("⚠️ 对话框返回了，但写入失败：" + e, false);
-    }
-  }).catch((e) => {
-    logLine("测试A：Promise 被拒 name=" + (e && e.name) +
-            " message=" + (e && e.message) + " code=" + (e && e.code));
-    if (e && e.name === "AbortError") {
-      setStatus("ℹ️ AbortError（看日志判断是取消还是被屏蔽）");
-    } else {
-      setStatus("❌ 调用失败：" + (e && e.name), false);
-    }
-  });
-};
-
-/* ============================================================
-   十五、测试B：OPFS 私有存储
-   ============================================================ */
-$("#bkTestOPFS").onclick = async () => {
-  logLine("=== 测试B：写入 OPFS ===");
-  if (!navigator.storage || !navigator.storage.getDirectory) {
-    logLine("测试B：不支持 OPFS");
-    setStatus("❌ 环境不支持 OPFS", false);
-    return;
-  }
-  try {
-    const text = bundleToText();
-    const root = await navigator.storage.getDirectory();
-    const fh = await root.getFileHandle("pwdgen_all_maps.json", { create: true });
-    const w = await fh.createWritable();
-    await w.write(text);
-    await w.close();
-    logLine("测试B：写入成功 " + text.length + " 字节");
-    setStatus("✅ OPFS 写入成功（应用内备份可用，文件管理器看不到）");
-  } catch (e) {
-    logLine("测试B：失败 " + e);
-    setStatus("❌ OPFS 写入失败：" + e, false);
-  }
-};
-
-$("#bkReadOPFS").onclick = async () => {
-  logLine("=== 读取 OPFS ===");
-  try {
-    const root = await navigator.storage.getDirectory();
-    const fh = await root.getFileHandle("pwdgen_all_maps.json");
-    const f = await fh.getFile();
-    const t = await f.text();
-    $("#bkText").value = t;
-    logLine("OPFS 读取成功 " + t.length + " 字节");
-    setStatus("✅ 已读取 OPFS 内容到下方文本框（可复制走）");
-  } catch (e) {
-    logLine("OPFS 读取失败：" + e);
-    setStatus("❌ 没找到 OPFS 文件或读取失败", false);
-  }
-};
-
-/* ============================================================
-   十六、测试C：a[download]
-   ============================================================ */
-$("#bkTestA").onclick = () => {
-  logLine("=== 测试C：a[download] ===");
-  const text = JSON.stringify({ test: "download", at: new Date().toLocaleString() }, null, 2);
-  try {
-    const blob = new Blob([text], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "pwdgen_download_test.json";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    logLine("测试C：已触发 a.click()");
-    setStatus("⬇️ 已触发下载，请去文件管理器/通知栏看有没有文件");
-  } catch (e) {
-    logLine("测试C：失败 " + e);
-    setStatus("❌ 触发失败：" + e, false);
-  }
-};
-
-/* ============================================================
-   十七、导入：文件 / 剪贴板 / 文本框
-   ============================================================ */
-$("#bkImportFile").onclick = () => $("#bkFile").click();
-
-$("#bkFile").onchange = e => {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = ev => {
-    logLine("文件读取成功：" + file.name);
-    const n = applyBundle(ev.target.result);
-    if (n) { setStatus("✅ 已恢复 " + n + " 套映射表"); toast("导入成功"); }
-  };
-  reader.readAsText(file);
-  e.target.value = "";
-};
-
 $("#bkImportClip").onclick = async () => {
   let text = "";
   try {
     text = await navigator.clipboard.readText();
   } catch (e) {
     logLine("剪贴板读取失败：" + e);
-    setStatus("❌ 无法读取剪贴板。请把内容粘贴到下方文本框，再点【从下方文本框导入】。", false);
+    setStatus("❌ 无法读取剪贴板。请把内容粘贴到下方文本框，再点【从文本框导入】。", false);
     return;
   }
   if (!text || !text.trim()) { setStatus("剪贴板为空", false); return; }
@@ -970,6 +832,21 @@ $("#bkImportText").onclick = () => {
   if (n) { setStatus("✅ 已恢复 " + n + " 套映射表"); toast("导入成功"); }
 };
 
+$("#bkImportFile").onclick = () => $("#bkFile").click();
+
+$("#bkFile").onchange = e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    logLine("文件读取成功：" + file.name);
+    const n = applyBundle(ev.target.result);
+    if (n) { setStatus("✅ 已恢复 " + n + " 套映射表"); toast("导入成功"); }
+  };
+  reader.readAsText(file);
+  e.target.value = "";
+};
+
 $("#bkCopy").onclick = () => copyText($("#bkText").value);
 $("#bkPaste").onclick = async () => {
   try {
@@ -983,38 +860,21 @@ $("#bkPaste").onclick = async () => {
 $("#bkClear").onclick = () => { $("#bkText").value = ""; };
 
 /* ============================================================
-   十八、诊断
+   十四、诊断
    ============================================================ */
 $("#bkDiag").onclick = async () => {
   const T = getTauri();
-  let storageInfo = "未知";
-  try {
-    if (navigator.storage && navigator.storage.estimate) {
-      const est = await navigator.storage.estimate();
-      storageInfo = "quota=" + Math.round((est.quota || 0) / 1048576) + "MB / usage=" +
-                    Math.round((est.usage || 0) / 1024) + "KB";
-    }
-  } catch (e) { storageInfo = "读取失败：" + e; }
-
   const report = [
     "===== 环境诊断报告 =====",
     "时间: " + new Date().toLocaleString(),
     "UA: " + navigator.userAgent,
+    "location.protocol: " + location.protocol,
+    "location.href: " + location.href.slice(0, 120),
     "Tauri 对象: " + (T ? "存在" : "不存在"),
-    T ? "Tauri 键: " + Object.keys(T).join(",") : "",
-    T && T.dialog ? "dialog 键: " + Object.keys(T.dialog).join(",") : "dialog: 无",
-    T && T.fs ? "fs 键: " + Object.keys(T.fs).join(",") : "fs: 无",
-    T && T.plugin ? "plugin 键: " + Object.keys(T.plugin).join(",") : "plugin: 无",
-    T && T.core ? "core 键: " + Object.keys(T.core).join(",") : "core: 无",
-    "navigator.share: " + (!!navigator.share),
-    "navigator.canShare: " + (!!navigator.canShare),
     "clipboard API: " + (!!(navigator.clipboard && navigator.clipboard.writeText)),
     "showSaveFilePicker: " + (!!window.showSaveFilePicker),
     "OPFS 支持: " + (!!(navigator.storage && navigator.storage.getDirectory)),
-    "serviceWorker: " + (!!navigator.serviceWorker),
     "isSecureContext: " + window.isSecureContext,
-    "crossOriginIsolated: " + window.crossOriginIsolated,
-    "storage: " + storageInfo,
     "",
     "===== 操作日志 =====",
     ...ENV_LOG
@@ -1022,13 +882,13 @@ $("#bkDiag").onclick = async () => {
 
   const ok = await copyText(report);
   try { localStorage.setItem("pwd_diag_last", report); } catch (e) {}
-  setStatus(ok ? "✅ 诊断报告已复制，请粘贴发送" : "❌ 复制失败");
+  setStatus(ok ? "✅ 诊断报告已复制" : "❌ 复制失败");
 };
 
 /* ============================================================
-   十九、启动
+   十五、启动
    ============================================================ */
-show("lockPage");
+currentPage = "lockPage";
 logLine("应用启动完成");
 </script>
 </body>
