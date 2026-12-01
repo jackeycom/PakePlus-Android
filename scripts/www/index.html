@@ -57,6 +57,7 @@
     margin-top: 12px; padding: 10px 12px; border-radius: 8px;
     background: rgba(80,220,140,.08); border: 1px solid rgba(80,220,140,.3);
     color: #7cf5a0; font-size: 12px; line-height: 1.6; word-break: break-all;
+    white-space: pre-wrap;
   }
   .hidden { display: none !important; }
 
@@ -80,6 +81,11 @@
     background: #3f3f52; font-weight: 500;
   }
   .topbar h3 { flex: 1; text-align: right; cursor: pointer; }
+  .icon-btn {
+    width: auto; margin: 0 0 0 8px; padding: 4px 10px; font-size: 13px; min-height: 32px;
+    background: #3f3f52; font-weight: 500;
+  }
+  .icon-btn.on { background: #7c8cff; }
 
   .map-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 6px; }
   .map-row { display: flex; align-items: center; gap: 6px; }
@@ -128,7 +134,10 @@
 
   <!-- 页面3：K_26 -->
   <div class="card hidden" id="page-K_26">
-    <div class="topbar"><button class="back" data-back>返回</button><h3 data-edit="K_26">K_26</h3></div>
+    <div class="topbar">
+      <button class="back" data-back>返回</button>
+      <h3 data-edit="K_26">K_26</h3>
+    </div>
     <label>明文</label>
     <input type="text" class="plain" placeholder="请输入">
     <button class="gen" data-algo="K_26">生成</button>
@@ -139,7 +148,10 @@
 
   <!-- 页面4：K_9 -->
   <div class="card hidden" id="page-K_9">
-    <div class="topbar"><button class="back" data-back>返回</button><h3 data-edit="K_9">K_9</h3></div>
+    <div class="topbar">
+      <button class="back" data-back>返回</button>
+      <h3 data-edit="K_9">K_9</h3>
+    </div>
     <label>明文</label>
     <input type="text" class="plain" placeholder="请输入">
     <button class="gen" data-algo="K_9">生成</button>
@@ -150,7 +162,10 @@
 
   <!-- 页面5：K_HASH -->
   <div class="card hidden" id="page-K_HASH">
-    <div class="topbar"><button class="back" data-back>返回</button><h3>K_HASH</h3></div>
+    <div class="topbar">
+      <button class="back" data-back>返回</button>
+      <h3>K_HASH</h3>
+    </div>
     <label>明文</label>
     <input type="text" class="plain" placeholder="请输入">
     <button class="gen" data-algo="K_HASH">生成</button>
@@ -161,7 +176,10 @@
 
   <!-- 页面6：K_DIY -->
   <div class="card hidden" id="page-K_DIY">
-    <div class="topbar"><button class="back" data-back>返回</button><h3 data-edit="K_DIY">K_DIY</h3></div>
+    <div class="topbar">
+      <button class="back" data-back>返回</button>
+      <h3 data-edit="K_DIY">K_DIY</h3>
+    </div>
     <label>明文</label>
     <input type="text" class="plain" placeholder="请输入">
     <button class="gen" data-algo="K_DIY">生成</button>
@@ -172,7 +190,10 @@
 
   <!-- 页面7：单表映射编辑 -->
   <div class="card hidden" id="page-MAP">
-    <div class="topbar"><button class="back" data-back>返回</button><h3 id="mapTitle">映射表</h3></div>
+    <div class="topbar">
+      <button class="back" data-back>返回</button>
+      <h3 id="mapTitle">映射表</h3>
+    </div>
     <div id="mapEditor"></div>
     <div class="toolbar">
       <button class="btn-mini" id="mapReset">恢复默认</button>
@@ -183,7 +204,10 @@
 
   <!-- 页面8：全部数据 备份/恢复 -->
   <div class="card hidden" id="page-BACKUP">
-    <div class="topbar"><button class="back" data-back2>返回</button><h3>数据备份 / 恢复</h3></div>
+    <div class="topbar">
+      <button class="back" data-back2>返回</button>
+      <h3>数据备份 / 恢复</h3>
+    </div>
 
     <div class="hint">一次性备份或恢复全部映射表（K_26 / K_9 / K_DIY）。</div>
 
@@ -191,9 +215,9 @@
     <button class="btn-mini btn-full" id="bkExportClip" style="margin-top:10px;">📋 仅用剪贴板导出（最稳）</button>
 
     <div class="hint" style="margin-top:18px;">— 导入 —</div>
+    <button class="btn-mini btn-full" id="bkImportFile" style="margin-top:8px;">📥 导入：选择文件</button>
     <button class="btn-mini btn-full" id="bkImportClip" style="margin-top:8px;">📋 导入：从剪贴板读取</button>
     <button class="btn-mini btn-full" id="bkImportText" style="margin-top:8px;">📝 导入：从下方文本框导入</button>
-    <button class="btn-mini btn-full" id="bkImportFile" style="margin-top:8px;">📥 导入：选择文件</button>
 
     <div style="margin-top:18px;">
       <label>当前内容（导出后显示 / 导入前可粘贴）</label>
@@ -205,7 +229,6 @@
       </div>
     </div>
 
-    <button class="btn-mini btn-full" id="bkDiag" style="margin-top:18px;">🔍 复制诊断报告</button>
     <div id="bkStatus" class="ok hidden"></div>
     <div class="warn">⚠️ 映射数据存在本机应用内，卸载或清理数据会丢失，请定期导出备份。</div>
     <input type="file" id="bkFile" accept=".json,application/json,.txt,text/plain" class="hidden">
@@ -254,55 +277,35 @@ function setStatus(msg, isOk) {
 }
 
 /* ============================================================
-   一、环境探测与日志
-   ============================================================ */
-const APP_NAME = "pwdgen";
-const ENV_LOG = [];
-
-function logLine(s) {
-  const t = new Date().toLocaleTimeString();
-  ENV_LOG.push("[" + t + "] " + s);
-  try { console.log(s); } catch (e) {}
-}
-
-function getTauri() {
-  return window.__TAURI__ || window.tauri || window.TAURI || null;
-}
-
-(function recordEnv() {
-  const T = getTauri();
-  logLine("UA: " + navigator.userAgent);
-  logLine("location.protocol: " + location.protocol);
-  logLine("location.href: " + location.href.slice(0, 120));
-  logLine("Tauri: " + (T ? "存在" : "不存在"));
-  logLine("clipboard: " + (!!(navigator.clipboard && navigator.clipboard.writeText)));
-})();
-
-/* ============================================================
-   二、首页密码：20140506 + yyyyMMdd（无加号）
+   一、密码：20140506 + 上两个月15日（yyyyMMdd）
+   例：2026-12-01 → 2014050620261015
    ============================================================ */
 const PWD_PREFIX = "20140506";
-function todayPwd() {
+
+function monthPwd() {
   const d = new Date();
-  return PWD_PREFIX + d.getFullYear()
-    + String(d.getMonth() + 1).padStart(2, "0")
-    + String(d.getDate()).padStart(2, "0");
+  let y = d.getFullYear();
+  let m = d.getMonth() + 1;   // 1~12
+
+  // 往前推 2 个月
+  m -= 2;
+  while (m <= 0) { m += 12; y -= 1; }
+
+  const mm = String(m).padStart(2, "0");
+  return PWD_PREFIX + y + mm + "15";
 }
 
 /* ============================================================
-   三、路由 + 返回键分层（history 方案）
+   二、路由 + 返回键分层（history）
    ============================================================ */
 const PAGES = ["lockPage","menuPage","page-K_26","page-K_9",
                "page-K_HASH","page-K_DIY","page-MAP","page-BACKUP"];
 let mapReturnPage = "menuPage";
 let backupReturnPage = "menuPage";
 
-/* 当前页面 */
 let currentPage = "lockPage";
-/* 页面栈（用于返回键） */
 const pageStack = [];
 
-/* 切换页面（记录历史） */
 function gotoPage(pageId, fromPop) {
   if (pageId === currentPage) return;
 
@@ -319,7 +322,6 @@ function gotoPage(pageId, fromPop) {
   currentPage = pageId;
 }
 
-/* 返回上一层 */
 function goBackPage() {
   if (pageStack.length > 0) {
     const prev = pageStack.pop();
@@ -332,29 +334,24 @@ function goBackPage() {
   }
 }
 
-/* 拦截系统返回键 / 浏览器后退 */
 window.addEventListener("popstate", () => {
   if (pageStack.length > 0) {
     goBackPage();
   } else {
-    // 已经在最上层（主菜单），再按就真的退出
-    // 这里选择"再入栈一次"，防止直接退出；若想退出请删掉下面这行
     try { history.pushState({ page: currentPage }, ""); } catch (e) {}
     toast("再按一次返回可退出");
   }
 });
 
-/* 初始化：压入一条初始历史，保证第一次返回能被拦截 */
 try { history.pushState({ page: "lockPage" }, ""); } catch (e) {}
 
 /* ============================================================
-   四、解锁
+   三、解锁
    ============================================================ */
 function doUnlock() {
-  if ($("#unlockPwd").value.trim() === todayPwd()) {
+  if ($("#unlockPwd").value.trim() === monthPwd()) {
     $("#lockErr").classList.add("hidden");
     $("#unlockPwd").value = "";
-    logLine("解锁成功");
     gotoPage("menuPage");
   } else {
     $("#lockErr").classList.remove("hidden");
@@ -364,7 +361,7 @@ $("#unlockBtn").onclick = doUnlock;
 $("#unlockPwd").addEventListener("keydown", e => { if (e.key === "Enter") doUnlock(); });
 
 /* ============================================================
-   五、中文转拼音
+   四、中文转拼音
    ============================================================ */
 const PINYIN_FALLBACK = {
   "的":"de","一":"yi","是":"shi","不":"bu","了":"le","在":"zai","人":"ren","有":"you","我":"wo","他":"ta",
@@ -424,7 +421,7 @@ function normalize(text) {
 }
 
 /* ============================================================
-   六、映射表默认值
+   五、映射表默认值
    ============================================================ */
 const LETTERS = "abcdefghijklmnopqrstuvwxyz".split("");
 
@@ -490,7 +487,7 @@ function saveAllMaps() {
 }
 
 /* ============================================================
-   七、算法
+   六、算法
    ============================================================ */
 function mapEncode(text, algo) {
   const norm = normalize(text);
@@ -523,6 +520,11 @@ function encode(algo, text) {
 }
 
 /* ============================================================
+   七、中间序列开关（默认隐藏）
+   ============================================================ */
+let SHOW_MID = false;   // 优化3：默认不显示校对序列
+
+/* ============================================================
    八、算法页交互
    ============================================================ */
 $$("[data-algo]").forEach(btn => {
@@ -545,11 +547,13 @@ $$("[data-algo]").forEach(btn => {
     out.textContent = code || "—";
     out.style.color = code ? "#7cf5a0" : "#52525b";
 
-    if (norm && code) {
+    if (SHOW_MID && norm && code) {
       const arrow = algo === "K_HASH" ? " → 哈希 → " : " → 逐位 → ";
       mid.innerHTML = `<b>序列：</b>${norm}<br><b>长度：</b>${norm.length}${arrow}${code}`;
       mid.classList.remove("hidden");
-    } else mid.classList.add("hidden");
+    } else {
+      mid.classList.add("hidden");
+    }
   };
 });
 
@@ -587,40 +591,19 @@ $$(".plain").forEach(inp => {
 });
 
 /* ============================================================
-   九、导航（全部走 gotoPage，记录历史）
+   九、导航
    ============================================================ */
 $$("[data-go]").forEach(b => b.onclick = () => gotoPage("page-" + b.dataset.go));
-$$("[data-back]").forEach(b => b.onclick = goBackPageFor("menuPage"));
+$$("[data-back]").forEach(b => b.onclick = () => {
+  PAGES.forEach(p => {
+    const el = $("#" + p);
+    if (el) el.classList.toggle("hidden", p !== "menuPage");
+  });
+  window.scrollTo(0, 0);
+  currentPage = "menuPage";
+  pageStack.length = 0;
+});
 $$("[data-edit]").forEach(h => { h.onclick = () => openMapEditor(h.dataset.edit); });
-
-function goBackPageFor(target) {
-  return () => {
-    // 直接定位：把栈清到只剩起点，然后显示目标页
-    while (pageStack.length > 0) {
-      const prev = pageStack[pageStack.length - 1];
-      if (prev === target) break;
-      pageStack.pop();
-    }
-    if (pageStack.length > 0) {
-      pageStack.pop();
-      // 手动切换
-      PAGES.forEach(p => {
-        const el = $("#" + p);
-        if (el) el.classList.toggle("hidden", p !== target);
-      });
-      window.scrollTo(0, 0);
-      currentPage = target;
-    } else {
-      // 栈空了，直接切
-      PAGES.forEach(p => {
-        const el = $("#" + p);
-        if (el) el.classList.toggle("hidden", p !== target);
-      });
-      window.scrollTo(0, 0);
-      currentPage = target;
-    }
-  };
-}
 
 $("#openBackup").onclick = () => {
   backupReturnPage = "menuPage";
@@ -633,10 +616,13 @@ $("[data-back2]").onclick = () => {
   });
   window.scrollTo(0, 0);
   currentPage = backupReturnPage;
-  // 清掉栈里对应的
-  const idx = pageStack.lastIndexOf(backupReturnPage);
-  if (idx >= 0) pageStack.length = idx;
 };
+
+/* 中间序列开关：双击主菜单标题切换 */
+$("#menuPage h2").addEventListener("dblclick", () => {
+  SHOW_MID = !SHOW_MID;
+  toast(SHOW_MID ? "已开启校对序列" : "已关闭校对序列");
+});
 
 /* ============================================================
    十、单表映射编辑
@@ -698,23 +684,25 @@ $("#mapReset").onclick = () => {
   toast("已恢复默认（未保存）");
 };
 
+/* 优化4：保存后提醒备份 */
 $("#mapSave").onclick = () => {
-  saveMap(editingAlgo) ? toast("已保存") : toast("保存失败");
+  if (saveMap(editingAlgo)) {
+    toast("已保存");
+    setTimeout(() => toast("建议到【数据备份】里导出一次，防止丢失"), 1900);
+  } else {
+    toast("保存失败");
+  }
 };
 
 /* ============================================================
-   十一、全量备份数据打包 / 解析（含兼容性放宽）
+   十一、数据打包 / 解析
    ============================================================ */
+/* 优化5：导出纯映射数据（无元信息） */
 function buildBundle() {
   return {
-    app: APP_NAME,
-    version: 1,
-    exportedAt: new Date().toLocaleString(),
-    maps: {
-      K_26:  { ...runtimeMap.K_26 },
-      K_9:   { ...runtimeMap.K_9 },
-      K_DIY: { ...runtimeMap.K_DIY }
-    }
+    K_26:  { ...runtimeMap.K_26 },
+    K_9:   { ...runtimeMap.K_9 },
+    K_DIY: { ...runtimeMap.K_DIY }
   };
 }
 
@@ -722,22 +710,23 @@ function bundleToText() {
   return JSON.stringify(buildBundle(), null, 2);
 }
 
+/* 优化1：文件名带日期 */
+function todayStr() {
+  const d = new Date();
+  return d.getFullYear()
+    + String(d.getMonth() + 1).padStart(2, "0")
+    + String(d.getDate()).padStart(2, "0");
+}
+
 function applyBundle(text) {
   let obj;
   try { obj = JSON.parse(text); }
   catch (e) { toast("内容不是有效的 JSON"); return false; }
 
-  // 兼容多种结构
   let maps = null;
-
   if (obj && typeof obj === "object") {
-    if (obj.maps && typeof obj.maps === "object") {
-      maps = obj.maps;                       // 标准格式
-    } else if (obj.K_26 || obj.K_9 || obj.K_DIY) {
-      maps = obj;                            // 直接是算法集合
-    } else if (obj.a || obj.s-values) {
-      // 极老格式，忽略
-    }
+    if (obj.maps && typeof obj.maps === "object") maps = obj.maps;   // 旧格式兼容
+    else if (obj.K_26 || obj.K_9 || obj.K_DIY) maps = obj;           // 新格式
   }
 
   if (!maps) {
@@ -759,24 +748,46 @@ function applyBundle(text) {
     toast("未识别到映射数据，请确认是本程序导出的文件");
     return false;
   }
+
+  /* 优化2：回显摘要 */
+  const summary = buildSummary();
+  setStatus("✅ 已恢复 " + count + " 套映射表\n\n" + summary);
   return count;
 }
 
+/* 生成摘要文本 */
+function buildSummary() {
+  const lines = [];
+  ALGOS.forEach(algo => {
+    const m = runtimeMap[algo];
+    // 按密文数字分组
+    const groups = {};
+    "0123456789".split("").forEach(n => groups[n] = []);
+    LETTERS.forEach(ch => {
+      const v = m[ch];
+      if (groups[v]) groups[v].push(ch);
+    });
+    const parts = [];
+    "0123456789".split("").forEach(n => {
+      if (groups[n] && groups[n].length) parts.push(n + ":" + groups[n].join(""));
+    });
+    lines.push("【" + algo + "】" + parts.join("  "));
+  });
+  return lines.join("\n");
+}
+
 /* ============================================================
-   十二、主导出：剪贴板优先 → 下载 → 兜底
-   顺序关键：先复制剪贴板（趁用户手势还在）
+   十二、导出
    ============================================================ */
 async function doExport(forceClipboard) {
   const text = bundleToText();
-  const filename = "pwdgen_all_maps.json";
+  const filename = "pwdgen_all_maps_" + todayStr() + ".json";
   $("#bkText").value = text;
-  logLine("=== 导出开始（" + (forceClipboard ? "仅剪贴板" : "自动") + "），" + text.length + " 字符 ===");
 
   saveAllMaps();
 
-  /* 第一步：立即复制到剪贴板（保证成功） */
+  /* 第一步：复制剪贴板（保证成功） */
   const clipOk = await copyText(text);
-  logLine("剪贴板：" + (clipOk ? "成功" : "失败"));
 
   if (forceClipboard) {
     setStatus(clipOk
@@ -785,19 +796,17 @@ async function doExport(forceClipboard) {
     return;
   }
 
-  /* 第二步：触发下载（PakePlus 可用） */
+  /* 第二步：触发下载 */
   try {
-    logLine("触发 a[download]");
     const blob = new Blob([text], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url; a.download = filename;
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 1500);
-    logLine("a[download] 已触发");
-    setStatus("⬇️ 已触发下载到 Download 目录；同时已复制到剪贴板（" + text.length + " 字符）作为备用。");
+    setStatus("⬇️ 已下载到 Download：" + filename +
+              "\n（同时已复制到剪贴板，" + text.length + " 字符）");
   } catch (e) {
-    logLine("a[download] 失败：" + e);
     setStatus(clipOk
       ? "📋 下载失败，但已复制到剪贴板。请粘贴保存。"
       : "❌ 导出失败，请长按下方文本框手动复制。", false);
@@ -815,21 +824,18 @@ $("#bkImportClip").onclick = async () => {
   try {
     text = await navigator.clipboard.readText();
   } catch (e) {
-    logLine("剪贴板读取失败：" + e);
     setStatus("❌ 无法读取剪贴板。请把内容粘贴到下方文本框，再点【从文本框导入】。", false);
     return;
   }
   if (!text || !text.trim()) { setStatus("剪贴板为空", false); return; }
   $("#bkText").value = text.trim();
-  const n = applyBundle(text.trim());
-  if (n) { setStatus("✅ 已恢复 " + n + " 套映射表"); toast("导入成功"); }
+  applyBundle(text.trim());
 };
 
 $("#bkImportText").onclick = () => {
   const t = $("#bkText").value.trim();
   if (!t) { setStatus("文本框为空", false); return; }
-  const n = applyBundle(t);
-  if (n) { setStatus("✅ 已恢复 " + n + " 套映射表"); toast("导入成功"); }
+  applyBundle(t);
 };
 
 $("#bkImportFile").onclick = () => $("#bkFile").click();
@@ -838,11 +844,7 @@ $("#bkFile").onchange = e => {
   const file = e.target.files[0];
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = ev => {
-    logLine("文件读取成功：" + file.name);
-    const n = applyBundle(ev.target.result);
-    if (n) { setStatus("✅ 已恢复 " + n + " 套映射表"); toast("导入成功"); }
-  };
+  reader.onload = ev => applyBundle(ev.target.result);
   reader.readAsText(file);
   e.target.value = "";
 };
@@ -860,36 +862,9 @@ $("#bkPaste").onclick = async () => {
 $("#bkClear").onclick = () => { $("#bkText").value = ""; };
 
 /* ============================================================
-   十四、诊断
-   ============================================================ */
-$("#bkDiag").onclick = async () => {
-  const T = getTauri();
-  const report = [
-    "===== 环境诊断报告 =====",
-    "时间: " + new Date().toLocaleString(),
-    "UA: " + navigator.userAgent,
-    "location.protocol: " + location.protocol,
-    "location.href: " + location.href.slice(0, 120),
-    "Tauri 对象: " + (T ? "存在" : "不存在"),
-    "clipboard API: " + (!!(navigator.clipboard && navigator.clipboard.writeText)),
-    "showSaveFilePicker: " + (!!window.showSaveFilePicker),
-    "OPFS 支持: " + (!!(navigator.storage && navigator.storage.getDirectory)),
-    "isSecureContext: " + window.isSecureContext,
-    "",
-    "===== 操作日志 =====",
-    ...ENV_LOG
-  ].filter(Boolean).join("\n");
-
-  const ok = await copyText(report);
-  try { localStorage.setItem("pwd_diag_last", report); } catch (e) {}
-  setStatus(ok ? "✅ 诊断报告已复制" : "❌ 复制失败");
-};
-
-/* ============================================================
-   十五、启动
+   十四、启动
    ============================================================ */
 currentPage = "lockPage";
-logLine("应用启动完成");
 </script>
 </body>
 </html>
